@@ -1,0 +1,8 @@
+{
+  "Games": ["game", "play", "arcade"],
+  "Utilities": ["tool", "utility", "manager"],
+  "Office": ["office", "doc", "pdf", "excel", "word"],
+  "Media": ["video", "audio", "player", "media"],
+  "Development": ["dev", "code", "compiler", "ide"],
+  "Others": []
+} 

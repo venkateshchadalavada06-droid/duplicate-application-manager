@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duplicate Application Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body>
+    <!-- Particle background -->
+    <div id="particles-js"></div>
+    
+    <!-- Loading screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+            <div class="spinner-ring"></div>
+            <div class="spinner-ring"></div>
+        </div>
+        <p class="loading-text">Initializing Duplicate Manager</p>
+    </div>
+    
+    <!-- Navigation -->
+    <nav class="navbar glass-effect">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-copy nav-icon"></i>
+                <span class="nav-title">DupManager Pro</span>
+            </div>
+            <div class="nav-stats">
+                <div class="stat-item">
+                    <i class="fas fa-folder-open"></i>
+                    <span class="stat-label">Scanned</span>
+                    <span class="stat-value" id="scannedCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-clone"></i>
+                    <span class="stat-label">Duplicates</span>
+                    <span class="stat-value" id="duplicateCount">{{ duplicates|length if duplicates else 0 }}</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="hero-section">
+                    <div class="hero-icon">
+                        <i class="fas fa-search-plus"></i>
+                    </div>
+                    <h1 class="hero-title">
+                        <span class="gradient-text">Duplicate Application</span>
+                        <span class="gradient-text-alt">Manager Pro</span>
+                    </h1>
+                    <p class="hero-subtitle">AI-powered duplicate detection with advanced content analysis</p>
+                    <div class="hero-features">
+                        <div class="feature-tag">
+                            <i class="fas fa-bolt"></i>
+                            <span>Lightning Fast</span>
+                        </div>
+                        <div class="feature-tag">
+                            <i class="fas fa-shield-alt"></i>
+                            <span>Safe Removal</span>
+                        </div>
+                        <div class="feature-tag">
+                            <i class="fas fa-chart-line"></i>
+                            <span>Smart Analytics</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="message {{ category }} slide-in">
+                        <i class="fas fa-check-circle message-icon"></i>
+                        <span>{{ message }}</span>
+                        <button class="message-close" onclick="this.parentElement.remove()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+
+        <section class="scan-section glass-card">
+            <div class="section-icon">
+                <i class="fas fa-folder-open"></i>
+            </div>
+            <div class="section-header">
+                <h2 class="section-title">Start Your Scan</h2>
+                <p class="section-subtitle">Choose a directory to analyze for duplicate applications</p>
+            </div>
+            
+            <form method="POST" action="{{ url_for('index') }}" class="scan-form">
+                <div class="form-group">
+                    <div class="input-container">
+                        <div class="input-icon">
+                            <i class="fas fa-folder"></i>
+                        </div>
+                        <input type="text" id="directory" name="directory" 
+                               placeholder="C:\Program Files\..." 
+                               class="scan-input" required>
+                        <div class="input-focus-ring"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary scan-btn">
+                        <span class="btn-content">
+                            <i class="fas fa-search"></i>
+                            <span class="btn-text">Start Scanning</span>
+                        </span>
+                        <div class="btn-loading">
+                            <div class="btn-spinner"></div>
+                            <span>Scanning...</span>
+                        </div>
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Progress Bar -->
+            <div class="progress-container" id="scanProgress" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <div class="progress-text">
+                    <span id="progressPercent">0%</span>
+                    <span id="progressStatus">Initializing...</span>
+                </div>
+            </div>
+        </section>
+
+        {% if duplicates %}
+        <section class="duplicates-section glass-card fade-in">
+            <div class="section-icon">
+                <i class="fas fa-clone"></i>
+            </div>
+            <div class="section-header">
+                <h2 class="section-title">Duplicate Groups Detected</h2>
+                <p class="section-subtitle">{{ duplicates|length }} groups found • Smart selection recommendations</p>
+
+            </div>
+            
+            <form method="POST" action="{{ url_for('remove_files') }}" class="duplicates-form">
+                <div class="duplicate-groups">
+                    {% for hash, files in duplicates.items() %}
+                    <div class="duplicate-group slide-up" style="animation-delay: {{ (loop.index - 1) * 0.1 }}s">
+                        <div class="group-header" onclick="toggleGroup(this)">
+                            <div class="group-info">
+                                <div class="group-badge">
+                                    <i class="fas fa-layer-group"></i>
+                                    <span class="group-number">Group {{ loop.index }}</span>
+                                </div>
+                                <div class="group-meta">
+                                    <span class="group-count">{{ files|length }} duplicates</span>
+                                    <span class="group-size">{{ "%.2f"|format((files|length * 1.5)) }} MB total</span>
+                                </div>
+                            </div>
+                            <div class="group-controls">
+                                <div class="selection-count">
+                                    <span class="selected-count">0</span> selected
+                                </div>
+                                <i class="fas fa-chevron-down group-toggle"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="group-content">
+                            <div class="group-files">
+                                {% for file in files %}
+                                <div class="file-item {{ 'recommended' if loop.index > 1 else 'original' }}" 
+                                     data-group="{{ loop.index0 }}">
+                                    <div class="file-checkbox-container">
+                                        <label class="file-checkbox">
+                                            <input type="checkbox" name="files" value="{{ file }}" 
+                                                   {{ 'data-recommended="true"' if loop.index > 1 else '' }}>
+                                            <span class="checkmark">
+                                                <i class="fas fa-check"></i>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="file-details">
+                                        <div class="file-icon">
+                                            {% if file.endswith('.exe') %}
+                                                <i class="fas fa-cog"></i>
+                                            {% elif file.endswith('.pdf') %}
+                                                <i class="fas fa-file-pdf"></i>
+                                            {% elif file.endswith(('.jpg', '.png', '.gif')) %}
+                                                <i class="fas fa-image"></i>
+                                            {% else %}
+                                                <i class="fas fa-file"></i>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div class="file-info">
+                                            <div class="file-name">
+                                                {{ file.split('\\')[-1] }}
+                                                {% if loop.index == 1 %}
+                                                    <span class="file-tag original-tag">Original</span>
+                                                {% else %}
+                                                    <span class="file-tag duplicate-tag">Duplicate</span>
+                                                {% endif %}
+                                            </div>
+                                            <div class="file-path">{{ file }}</div>
+                                            <div class="file-stats">
+                                                <span class="file-size">1.2 MB</span>
+                                                <span class="file-date">Modified: 2 days ago</span>
+                                            </div>
+                                        </div>
+                                        
+
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="group-actions">
+                                <button type="button" class="btn btn-sm btn-outline select-all-group">
+                                    <i class="fas fa-check-double"></i>
+                                    Select All
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline select-none-group">
+                                    <i class="fas fa-times"></i>
+                                    Select None
+                                </button>
+
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="form-actions">
+                    <div class="action-summary">
+                        <div class="summary-stats">
+                            <span class="stat">
+                                <strong id="selectedFilesCount">0</strong> files selected
+                            </span>
+                            <span class="stat">
+                                <strong id="spaceToFree">0 MB</strong> to be freed
+                            </span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-danger remove-btn" disabled>
+                        <span class="btn-content">
+                            <i class="fas fa-trash-alt"></i>
+                            <span>Remove Selected Files</span>
+                        </span>
+                        <div class="btn-loading">
+                            <div class="btn-spinner"></div>
+                            <span>Removing...</span>
+                        </div>
+                    </button>
+                </div>
+            </form>
+        </section>
+        {% endif %}
+
+        {% if categorized %}
+        <section class="categories-section glass-card fade-in">
+            <div class="section-icon">
+                <i class="fas fa-th-large"></i>
+            </div>
+            <div class="section-header">
+                <h2 class="section-title">Application Categories</h2>
+                <p class="section-subtitle">{{ categorized|length }} categories • Smart organization by type</p>
+
+            </div>
+            
+            <div class="categories-grid">
+                {% for category, apps in categorized.items() %}
+                <div class="category-card hover-lift" data-category="{{ category.lower() }}">
+                    <div class="category-header">
+                        <div class="category-icon">
+                            {% if category == 'Games' %}
+                                <i class="fas fa-gamepad"></i>
+                            {% elif category == 'Development' %}
+                                <i class="fas fa-code"></i>
+                            {% elif category == 'Media' %}
+                                <i class="fas fa-play-circle"></i>
+                            {% elif category == 'Office' %}
+                                <i class="fas fa-briefcase"></i>
+                            {% elif category == 'Utilities' %}
+                                <i class="fas fa-tools"></i>
+                            {% else %}
+                                <i class="fas fa-folder"></i>
+                            {% endif %}
+                        </div>
+                        <div class="category-info">
+                            <h3 class="category-title">{{ category }}</h3>
+                            <span class="category-count">{{ apps|length }} apps</span>
+                        </div>
+                        <div class="category-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="category-content">
+                        <div class="category-stats">
+                            <div class="stat-item">
+                                <i class="fas fa-hdd"></i>
+                                <span>{{ (apps|length * 2.3)|round(1) }} MB</span>
+                            </div>
+                            <div class="stat-item">
+                                <i class="fas fa-calendar"></i>
+                                <span>Last updated: Today</span>
+                            </div>
+                        </div>
+                        
+                        <div class="apps-list">
+                            {% for app in apps %}
+                            <div class="app-item slide-in" style="animation-delay: {{ loop.index * 0.05 }}s">
+                                <div class="app-icon">
+                                    {% if app.endswith('.exe') %}
+                                        <i class="fas fa-cog"></i>
+                                    {% elif app.endswith('.pdf') %}
+                                        <i class="fas fa-file-pdf"></i>
+                                    {% elif app.endswith(('.jpg', '.png', '.gif')) %}
+                                        <i class="fas fa-image"></i>
+                                    {% else %}
+                                        <i class="fas fa-file"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="app-details">
+                                    <div class="app-name">{{ app.split('\\')[-1] }}</div>
+                                    <div class="app-path">{{ app }}</div>
+                                    <div class="app-meta">
+                                        <span class="app-size">1.2 MB</span>
+                                        <span class="app-version">v2.1.0</span>
+                                    </div>
+                                </div>
+
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+    
+
+    
+    <!-- Scroll to top button -->
+    <button class="scroll-top" id="scrollTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+</body>
+</html> 
